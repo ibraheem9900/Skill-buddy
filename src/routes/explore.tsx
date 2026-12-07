@@ -92,7 +92,7 @@ function Explore() {
                   <div className="min-w-0 flex-1">
                     <div className="line-clamp-1 text-sm font-semibold">{p.service.title}</div>
                     <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                      <Star className="h-3 w-3 fill-warning text-warning" />{p.service.rating} · {p.service.provider.location}
+                      <Star className="h-3 w-3 fill-warning text-warning" />{p.service.rating}
                     </div>
                     <div className="mt-2 font-mono text-sm font-bold text-foreground">${p.service.price}<span className="text-xs font-normal text-muted-foreground"> from</span></div>
                   </div>

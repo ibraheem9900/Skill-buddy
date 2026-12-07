@@ -52,18 +52,19 @@ export const CATEGORIES: Category[] = [
 
 const img = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=80`;
 
-const providers = [
-  { id: "p1", name: "Alex Morgan", avatar: "https://i.pravatar.cc/200?img=12", verified: true, location: "Brooklyn, NY", bio: "10+ years delivering 5-star service with care and precision." },
-  { id: "p2", name: "Priya Kapoor", avatar: "https://i.pravatar.cc/200?img=47", verified: true, location: "Austin, TX", bio: "Detail-obsessed pro trusted by hundreds of happy clients." },
-  { id: "p3", name: "Marcus Lee", avatar: "https://i.pravatar.cc/200?img=68", verified: true, location: "San Diego, CA", bio: "Certified specialist focused on quality, safety, and speed." },
-  { id: "p4", name: "Sofia Romero", avatar: "https://i.pravatar.cc/200?img=32", verified: true, location: "Miami, FL", bio: "Friendly, reliable, and always on time. Let's get it done." },
-  { id: "p5", name: "Daniel Park", avatar: "https://i.pravatar.cc/200?img=15", verified: false, location: "Seattle, WA", bio: "Bringing craftsmanship and care to every project I take on." },
-  { id: "p6", name: "Emma Wilson", avatar: "https://i.pravatar.cc/200?img=49", verified: true, location: "Chicago, IL", bio: "Background-checked pro with hundreds of completed jobs." },
-  { id: "p7", name: "Hiro Tanaka", avatar: "https://i.pravatar.cc/200?img=33", verified: true, location: "Portland, OR", bio: "Calm, methodical, and committed to leaving things better than I found them." },
-  { id: "p8", name: "Aisha Khan", avatar: "https://i.pravatar.cc/200?img=45", verified: true, location: "Boston, MA", bio: "Premium-quality work with transparent pricing — no surprises." },
-  { id: "p9", name: "Lucas Brown", avatar: "https://i.pravatar.cc/200?img=11", verified: false, location: "Denver, CO", bio: "I love what I do and it shows in every booking." },
-  { id: "p10", name: "Nina Patel", avatar: "https://i.pravatar.cc/200?img=44", verified: true, location: "Atlanta, GA", bio: "Friendly, fast, and fully insured. Book with confidence." },
-];
+/*
+ * No real provider identities exist yet. The seed used to carry invented
+ * names, avatars and US locations; provider-owned UI is hidden while this is
+ * empty, so nothing fabricated reaches the page.
+ */
+const NO_PROVIDER = {
+  id: "",
+  name: "",
+  avatar: "",
+  verified: false,
+  location: "",
+  bio: "",
+};
 
 const raw: Array<Omit<Service, "id" | "slug" | "provider" | "gallery" | "image"> & { providerIdx: number; imageId: string; galleryIds: string[] }> = [
   // Creative & Design
@@ -153,7 +154,7 @@ export const SERVICES: Service[] = raw.map((s, i) => ({
   slug: slugify(s.title),
   image: img(s.imageId),
   gallery: [img(s.imageId), ...s.galleryIds.map(img)],
-  provider: providers[s.providerIdx],
+  provider: NO_PROVIDER,
 }));
 
 export function getService(idOrSlug: string) {
