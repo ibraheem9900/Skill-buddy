@@ -1,10 +1,10 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, type Variants } from "framer-motion";
 import { Shield, Ban, ThumbsUp, Heart, Star } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 
-const sectionVariants = {
+const sectionVariants: Variants = {
   hidden: { opacity: 0, y: 20 },
   visible: {
     opacity: 1,
@@ -13,7 +13,7 @@ const sectionVariants = {
   }
 };
 
-const staggerContainer = {
+const staggerContainer: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
@@ -21,7 +21,7 @@ const staggerContainer = {
   }
 };
 
-const cardFromLeft = {
+const cardFromLeft: Variants = {
   hidden: { opacity: 0, x: -50 },
   visible: {
     opacity: 1,
@@ -30,7 +30,7 @@ const cardFromLeft = {
   }
 };
 
-const cardFromRight = {
+const cardFromRight: Variants = {
   hidden: { opacity: 0, x: 50 },
   visible: {
     opacity: 1,
@@ -39,7 +39,7 @@ const cardFromRight = {
   }
 };
 
-const cardFromBottom = {
+const cardFromBottom: Variants = {
   hidden: { opacity: 0, y: 20 },
   visible: {
     opacity: 1,

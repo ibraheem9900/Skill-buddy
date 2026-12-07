@@ -14,7 +14,8 @@ export function Footer() {
         <div className="lg:col-span-2">
           <Logo />
           <p className="mt-4 max-w-sm text-sm text-muted-foreground">{t("footer.tagline")}</p>
-          <form className="mt-6 flex max-w-sm gap-2">
+          {/* No subscription endpoint exists yet — prevent a full page reload. */}
+          <form className="mt-6 flex max-w-sm gap-2" onSubmit={(e) => e.preventDefault()}>
             <div className="relative flex-1">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input type="email" placeholder={t("footer.email")} className="pl-9 h-11" />
@@ -22,10 +23,12 @@ export function Footer() {
             <Button type="submit" className="h-11 px-5">{t("footer.subscribe")}</Button>
           </form>
           <div className="mt-6 flex gap-2">
+            {/* No official social profiles are configured yet — render the icons
+                as decoration instead of dead `href="#"` links that jump to top. */}
             {[Facebook, Instagram, Twitter, Youtube].map((Icon, i) => (
-              <a key={i} href="#" className="grid h-9 w-9 place-items-center rounded-full bg-muted text-muted-foreground transition hover:bg-primary hover:text-primary-foreground">
+              <span key={i} aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-full bg-muted text-muted-foreground">
                 <Icon className="h-4 w-4" />
-              </a>
+              </span>
             ))}
           </div>
         </div>

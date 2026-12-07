@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Search, X, ArrowRight, Check, ChevronsUpDown } from "lucide-react";
 import { z } from "zod";
-import { fallback, zodValidator } from "@tanstack/zod-adapter";
+import { zodValidator } from "@tanstack/zod-adapter";
 import { SiteShell } from "@/components/site-shell";
 import { ServiceCard } from "@/components/service-card";
 import { CATEGORIES } from "@/lib/data";
@@ -17,9 +17,10 @@ import { CategoriesSlider } from "@/components/categories-slider";
 import { RichText } from "@/components/rich-text";
 
 const searchSchema = z.object({
-  category: fallback(z.string().optional(), undefined).default(undefined),
-  q: fallback(z.string().optional(), undefined).default(undefined),
-  sort: fallback(z.enum(["popular", "new", "offers", "upcoming"]), "popular").default("popular"),
+  // `.catch(...)` keeps the old fallback behaviour for malformed query params.
+  category: z.string().optional().catch(undefined),
+  q: z.string().optional().catch(undefined),
+  sort: z.enum(["popular", "new", "offers", "upcoming"]).catch("popular"),
 });
 
 export const Route = createFileRoute("/services/")({
@@ -168,10 +169,7 @@ function ServicesPage() {
                     initial={{ opacity: 0, y: -8, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -8, scale: 0.96 }}
-                    transition={{
-                      enter: { duration: 0.2, ease: "easeOut" },
-                      exit: { duration: 0.15, ease: "easeIn" },
-                    }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
                     className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-[12px] border border-border bg-card shadow-[0_8px_24px_rgba(0,0,0,0.12)] dark:bg-card"
                   >
                     {sortOptions.map((o) => (

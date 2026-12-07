@@ -24,7 +24,8 @@ export function useProviderStatusHistory() {
       setHistory(Array.isArray(data) ? data : []);
       setFetched(true);
     } catch (err) {
-      if (err?.status === 404 || err?.status === 403) {
+      const status = (err as { status?: number } | null | undefined)?.status;
+      if (status === 404 || status === 403) {
         setHistory([]);
         setFetched(true);
       } else {
