@@ -2,7 +2,7 @@
 
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ENABLE_ROLE_SELECTION_ON_SIGNUP } from "@/lib/feature-flags";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, User, Mail, Lock, Loader as Loader2, CreditCard } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,8 @@ import { toast } from "sonner";
 import { Logo } from "@/components/logo";
 import { useI18n } from "@/lib/i18n";
 import { extractFieldErrors, extractErrorMessage } from "@/lib/api-client";
+import { PasswordRuleList } from "@/components/password-rule-list";
+import { MIN_PASSWORD_LENGTH, isPasswordValid } from "@/lib/password-rules";
 
 function GoogleIcon() {
   return (
@@ -76,13 +78,15 @@ function ClientRegisterPage() {
 
   const validate = (): boolean => {
     const errs: FormErrors = {};
-    if (!form.first_name.trim()) errs.first_name = "First name is required.";
-    if (!form.last_name.trim()) errs.last_name = "Last name is required.";
+    if (!form.first_name.trim()) errs.first_name = t("auth.validation.firstNameRequired");
+    if (!form.last_name.trim()) errs.last_name = t("auth.validation.lastNameRequired");
     if (!form.email.trim()) errs.email = t("auth.validation.emailRequired");
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = t("auth.validation.emailInvalid");
-    if (!form.personal_code.trim()) errs.personal_code = "Personal ID code is required.";
+    if (!form.personal_code.trim()) errs.personal_code = t("auth.validation.personalCodeRequired");
     if (!form.password) errs.password = t("auth.validation.passwordRequired");
-    else if (form.password.length < 8) errs.password = t("auth.validation.passwordMinLength");
+    else if (form.password.length < MIN_PASSWORD_LENGTH) errs.password = t("auth.validation.passwordMinLength");
+    // Complexity is validated on submit too, so pasted passwords are covered.
+    else if (!isPasswordValid(form.password)) errs.password = t("auth.validation.passwordComplexity");
     if (form.password !== form.confirmPassword)
       errs.confirmPassword = t("auth.validation.passwordMismatch");
     setErrors(errs);
@@ -117,7 +121,7 @@ function ClientRegisterPage() {
         } else {
           const msg = extractErrorMessage(data, "Account creation failed.");
           if (msg.toLowerCase().includes("already")) {
-            setErrors({ email: "This email is already registered. Please log in." });
+            setErrors({ email: t("auth.validation.emailAlreadyRegistered") });
           } else {
             toast.error(msg);
           }
@@ -144,14 +148,13 @@ function ClientRegisterPage() {
     window.location.href = `${baseUrl}/api/v1/users/login/${provider}`;
   };
 
-  if (success) {
-    // Redirect to the dedicated verify-email page with the user's email
-    navigate({
-      to: "/verify-email",
-      search: { email: submittedEmail },
-    });
-    return null;
-  }
+  // Redirect from an effect — navigating during render logs a React warning.
+  useEffect(() => {
+    if (!success) return;
+    navigate({ to: "/verify-email", search: { email: submittedEmail } });
+  }, [success, submittedEmail, navigate]);
+
+  if (success) return null;
 
   return (
     <SiteShell>
@@ -211,7 +214,7 @@ function ClientRegisterPage() {
               {/* Name row */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="first_name">First Name</Label>
+                  <Label htmlFor="first_name">{t("becomeSkillbuddy.firstName")}</Label>
                   <div className="relative mt-1.5">
                     <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
@@ -225,7 +228,7 @@ function ClientRegisterPage() {
                   {errors.first_name && <p className="mt-1 text-xs text-red-500">{errors.first_name}</p>}
                 </div>
                 <div>
-                  <Label htmlFor="last_name">Last Name</Label>
+                  <Label htmlFor="last_name">{t("becomeSkillbuddy.lastName")}</Label>
                   <div className="relative mt-1.5">
                     <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
@@ -259,14 +262,14 @@ function ClientRegisterPage() {
 
               {/* Personal ID code */}
               <div>
-                <Label htmlFor="personal_code">Personal ID Code</Label>
+                <Label htmlFor="personal_code">{t("auth.signup.personalCodeLabel")}</Label>
                 <div className="relative mt-1.5">
                   <CreditCard className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="personal_code"
                     value={form.personal_code}
                     onChange={(e) => { update("personal_code", e.target.value); setErrors((err) => ({ ...err, personal_code: undefined })); }}
-                    placeholder="e.g. 39001011234"
+                    placeholder={t("auth.signup.personalCodePlaceholder")}
                     className={`h-11 pl-10 ${errors.personal_code ? "border-red-500" : ""}`}
                   />
                 </div>
@@ -283,7 +286,7 @@ function ClientRegisterPage() {
                     type={showPassword ? "text" : "password"}
                     value={form.password}
                     onChange={(e) => { update("password", e.target.value); setErrors((err) => ({ ...err, password: undefined })); }}
-                    placeholder="Min. 8 characters"
+                    placeholder={t("auth.signup.passwordPlaceholder")}
                     className={`h-11 pl-10 pr-10 ${errors.password ? "border-red-500" : ""}`}
                   />
                   <button type="button" onClick={() => setShowPassword(!showPassword)}
@@ -292,6 +295,7 @@ function ClientRegisterPage() {
                   </button>
                 </div>
                 {errors.password && <p className="mt-1 text-xs text-red-500">{errors.password}</p>}
+                <PasswordRuleList password={form.password} />
               </div>
 
               {/* Confirm password */}
@@ -304,7 +308,7 @@ function ClientRegisterPage() {
                     type={showConfirmPassword ? "text" : "password"}
                     value={form.confirmPassword}
                     onChange={(e) => { update("confirmPassword", e.target.value); setErrors((err) => ({ ...err, confirmPassword: undefined })); }}
-                    placeholder="Confirm your password"
+                    placeholder={t("auth.signup.confirmPasswordPlaceholder")}
                     className={`h-11 pl-10 pr-10 ${errors.confirmPassword ? "border-red-500" : ""}`}
                   />
                   <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)}
@@ -324,7 +328,7 @@ function ClientRegisterPage() {
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <>Create Account <ArrowRight className="ml-2 h-4 w-4" /></>
+                  <>{t("auth.signup.createAccount")} <ArrowRight className="ml-2 h-4 w-4" /></>
                 )}
               </Button>
 
