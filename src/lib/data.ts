@@ -164,13 +164,6 @@ export function getServicesByCategory(slug: string) {
   return SERVICES.filter((s) => s.categorySlug === slug);
 }
 
-export const TESTIMONIALS = [
-  { id: 1, name: "Jessica Hart", role: "Booked Deep Cleaning", avatar: "https://i.pravatar.cc/150?img=23", rating: 5, text: "Absolutely floored by how easy and professional this was. My place has never looked better." },
-  { id: 2, name: "Andre Coleman", role: "Booked Electrician", avatar: "https://i.pravatar.cc/150?img=13", rating: 5, text: "Showed up on time, fixed a wiring issue three other pros couldn't. I'm a customer for life." },
-  { id: 3, name: "Maya Rodriguez", role: "Booked Personal Trainer", avatar: "https://i.pravatar.cc/150?img=20", rating: 5, text: "My coach pushed me in the best way. Down 12 lbs and feeling stronger than ever." },
-  { id: 4, name: "Tom Beckett", role: "Booked Photographer", avatar: "https://i.pravatar.cc/150?img=8", rating: 5, text: "The photos from my engagement shoot are stunning. Worth every penny." },
-];
-
 export const OFFERS = [
   { id: 1, titleKey: "offer.1.title", subKey: "offer.1.sub", ctaKey: "offer.1.cta", accent: "from-primary to-primary-glow" },
   { id: 2, titleKey: "offer.2.title", subKey: "offer.2.sub", ctaKey: "offer.2.cta", accent: "from-emerald-500 to-teal-400" },
