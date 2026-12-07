@@ -2,7 +2,7 @@
 
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState, type ReactElement } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, type Variants } from "framer-motion";
 import {
   Search, Sparkles, ArrowRight, Star, Shield, Ban, ThumbsUp, Heart,
   ClipboardList, Gavel, UserCheck, CircleCheck as CheckCircle2, BookOpen,
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CategoryCard } from "@/components/category-card";
 import { useTheme } from "@/components/theme-provider";
-import { SERVICES, TESTIMONIALS, OFFERS, CATEGORIES } from "@/lib/data";
+import { SERVICES, OFFERS, CATEGORIES } from "@/lib/data";
 import { useCategories } from "@/hooks/use-categories";
 import { Loader as Loader2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const SECTION_COUNT = 12;
+const SECTION_COUNT = 11;
 const POPULAR_SERVICES_IDX = 5;
 
 function useMediaQuery(query: string) {
@@ -84,6 +84,10 @@ function Home() {
   const containerRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<(HTMLDivElement | null)[]>(Array(SECTION_COUNT).fill(null));
   const [activeSection, setActiveSection] = useState(0);
+  /* Sections latch visible after their first reveal, so scrolling up/down
+     never replays the hide→show cycle that caused the mobile flicker. */
+  const [revealedSections, setRevealedSections] = useState<number[]>([0]);
+  const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const activeSectionRef = useRef(0);
   const ratiosRef = useRef<Map<number, number>>(new Map());
   const [popularServicesCard, setPopularServicesCard] = useState(1);
@@ -122,17 +126,29 @@ function Home() {
      (desktop scrolls inside the fixed-height container; mobile scrolls the
      page itself since sections use normal document flow). */
   useEffect(() => {
+    // Reduced motion: reveal everything at once and skip the observer entirely.
+    if (prefersReducedMotion) {
+      setRevealedSections(Array.from({ length: SECTION_COUNT }, (_, i) => i));
+      return;
+    }
     const container = containerRef.current;
     if (!container) return;
     ratiosRef.current = new Map();
     const observers: IntersectionObserver[] = [];
-    const THRESHOLDS = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+    const THRESHOLDS = [0, 0.25, 0.5, 0.75, 1];
     sectionRefs.current.forEach((el, idx) => {
       if (!el) return;
       const obs = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            ratiosRef.current.set(idx, entry.isIntersecting ? entry.intersectionRatio : 0);
+            const ratio = entry.isIntersecting ? entry.intersectionRatio : 0;
+            ratiosRef.current.set(idx, ratio);
+            // Latch each section visible the first time it is seen. Previously
+            // every section re-hid whenever another became "active", which
+            // produced the repeated hide/show flicker while scrolling.
+            if (ratio >= 0.15) {
+              setRevealedSections((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
+            }
           });
           let bestIdx = activeSectionRef.current;
           let bestRatio = 0;
@@ -146,13 +162,18 @@ function Home() {
             setActiveSection(bestIdx);
           }
         },
-        { threshold: THRESHOLDS, root: isMobile ? null : container }
+        {
+          threshold: THRESHOLDS,
+          root: isMobile ? null : container,
+          // Reveal a little before the section reaches the viewport edge.
+          rootMargin: isMobile ? "0px 0px 12% 0px" : "0px",
+        }
       );
       obs.observe(el);
       observers.push(obs);
     });
     return () => observers.forEach((o) => o.disconnect());
-  }, [isMobile]);
+  }, [isMobile, prefersReducedMotion]);
 
   const setRef = useCallback((idx: number) => (el: HTMLDivElement | null) => {
     sectionRefs.current[idx] = el;
@@ -160,8 +181,8 @@ function Home() {
 
   /* isActive: currently the most-visible/snapped section, same rule on mobile and desktop */
   const getIsActive = useCallback((idx: number): boolean => {
-    return activeSection === idx;
-  }, [activeSection]);
+    return activeSection === idx || revealedSections.includes(idx);
+  }, [activeSection, revealedSections]);
 
   return (
     <>
@@ -186,14 +207,13 @@ function Home() {
             <WhatMakesUsSpecialSection isActive={getIsActive(7)} />,
             <AppShowcaseSection isActive={getIsActive(8)} />,
             <OurVisionSection isActive={getIsActive(9)} />,
-            <TestimonialsSection isActive={getIsActive(10)} />,
-            <FooterSection isActive={getIsActive(11)} />,
+            <FooterSection isActive={getIsActive(10)} />,
           ] as ReactElement[]
         ).map((child, idx) => (
           <div
             key={idx}
             ref={setRef(idx)}
-            className={`snap-section${idx === 11 ? " snap-section-footer" : ""}`}
+            className={`snap-section${idx === 10 ? " snap-section-footer" : ""}`}
             suppressHydrationWarning
           >
             {child}
@@ -675,7 +695,7 @@ const OFFER_COLORS = [
   },
 ];
 
-const rotateCardVariants = {
+const rotateCardVariants: Variants = {
   enter: (dir: number) => ({
     rotateX: dir > 0 ? 70 : -70,
     scale: 0.75,
@@ -1603,151 +1623,6 @@ function OurVisionSection({ isActive }: { isActive: boolean }) {
   );
 }
 
-/* ── Section 11: Testimonials ────────────────────────────────────────────────── */
-const ALL_TESTIMONIALS = [
-  { id: 1,  name: "Jessica Hart",     role: "Booked Deep Cleaning",     rating: 5, text: "Absolutely floored by how easy and professional this was. My place has never looked better." },
-  { id: 2,  name: "Andre Coleman",    role: "Booked Electrician",        rating: 5, text: "Showed up on time, fixed a wiring issue three other pros couldn't. I'm a customer for life." },
-  { id: 3,  name: "Maria Kalnina",    role: "Booked Pet Grooming",       rating: 5, text: "My dog looked amazing after the session. The groomer was gentle and professional. Will book again." },
-  { id: 4,  name: "Thomas Berg",      role: "Booked Plumber",            rating: 5, text: "Fixed my leak in under an hour. Fair price, clean work, no mess left behind. Highly recommend." },
-  { id: 5,  name: "Sophia Lane",      role: "Booked Makeup Artist",      rating: 5, text: "She made me look stunning for my wedding day. So talented and professional." },
-  { id: 6,  name: "David Ozols",      role: "Booked AC Repair",          rating: 4, text: "AC was dying in summer heat. Got it fixed same day. Absolute lifesaver!" },
-  { id: 7,  name: "Elena Petrová",    role: "Booked Home Tutor",         rating: 5, text: "My son's grades improved significantly after just 4 sessions. Couldn't be happier." },
-  { id: 8,  name: "Marcus Webb",      role: "Booked Furniture Assembly", rating: 5, text: "Set up my entire IKEA bedroom in 2 hours. Quick, careful, and professional throughout." },
-  { id: 9,  name: "Anna Jõgi",        role: "Booked Yoga Coach",         rating: 5, text: "Best yoga instructor I've ever had. She adapted every session to my needs perfectly." },
-  { id: 10, name: "Kevin Strauss",    role: "Booked Car Repair",         rating: 4, text: "Honest mechanic — rare find. Fixed what needed fixing and nothing else. Very fair pricing." },
-  { id: 11, name: "Lina Mazeika",     role: "Booked Photographer",       rating: 5, text: "The photos from my family shoot were breathtaking. A true professional artist." },
-  { id: 12, name: "Robert Tamm",      role: "Booked Locksmith",          rating: 5, text: "Locked out at midnight, arrived in 20 minutes. Friendly, fast and no damage to the door." },
-  { id: 13, name: "Priya Nair",       role: "Booked Massage Therapist",  rating: 5, text: "Best massage I've ever had. My back pain is completely gone after just 2 sessions." },
-  { id: 14, name: "Lukas Bērziņš",   role: "Booked Painter",            rating: 5, text: "Transformed my living room completely. Clean lines, no drips, excellent professional finish." },
-  { id: 15, name: "Sofia Mäkinen",    role: "Booked Babysitter",         rating: 5, text: "Our kids adore her. So responsible and fun. We book her every weekend without fail." },
-  { id: 16, name: "James Okafor",     role: "Booked IT Support",         rating: 5, text: "Fixed my laptop issues in 30 minutes. Knew exactly what to do, very knowledgeable." },
-  { id: 17, name: "Katrina Sild",     role: "Booked Nutritionist",       rating: 4, text: "Created a meal plan that actually works for my lifestyle. Already feeling so much better!" },
-  { id: 18, name: "Henri Virtanen",   role: "Booked Snow Removal",       rating: 5, text: "Showed up before I even woke up. Driveway perfectly clear. Amazing reliable service." },
-  { id: 19, name: "Amara Diallo",     role: "Booked Interior Designer",  rating: 5, text: "She understood my vision instantly. My apartment feels like a completely new space now." },
-  { id: 20, name: "Nikolai Lepp",     role: "Booked Dog Walker",         rating: 5, text: "My dog comes back happy and tired every time. So trustworthy and genuinely caring." },
-];
-
-function TestimonialsSection({ isActive }: { isActive: boolean }) {
-  const { t } = useI18n();
-  const [page, setPage] = useState(0);
-  const [direction, setDirection] = useState(1);
-  const [isMobile, setIsMobile] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 768px)");
-    setIsMobile(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-
-  const perPage = isMobile ? 1 : 3;
-  const totalPages = Math.ceil(ALL_TESTIMONIALS.length / perPage);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setDirection(1);
-      setPage((prev) => (prev + 1) % totalPages);
-    }, 4000);
-    return () => clearInterval(timer);
-  }, [totalPages]);
-
-  const goTo = (newPage: number) => {
-    setDirection(newPage > page ? 1 : -1);
-    setPage(newPage);
-  };
-
-  const currentBatch = ALL_TESTIMONIALS.slice(page * perPage, page * perPage + perPage);
-
-  return (
-    <section style={{ padding: "80px 24px", overflow: "hidden", background: "var(--background)" }}>
-      <motion.div
-        className="mx-auto mb-10 max-w-2xl text-center"
-        initial={{ opacity: 0, y: 30 }}
-        animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
-        transition={{ duration: 0.6, ease: easeExpo }}
-      >
-        <p className="text-sm font-semibold text-primary uppercase tracking-widest mb-2">{t("sec.loved")}</p>
-        <h2 className="font-display text-2xl font-extrabold sm:text-4xl">{t("sec.testimonials")}</h2>
-      </motion.div>
-
-      <AnimatePresence mode="wait" custom={direction}>
-        <motion.div
-          key={`${page}-${perPage}`}
-          custom={direction}
-          initial={{ opacity: 0, x: direction > 0 ? 60 : -60 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: direction > 0 ? -60 : 60 }}
-          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          style={{
-            display: "grid",
-            gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)",
-            gap: 20,
-            maxWidth: 1100,
-            margin: "0 auto",
-          }}
-        >
-          {currentBatch.map((review) => (
-            <div
-              key={review.id}
-              style={{
-                background: "var(--card, white)",
-                border: "1px solid var(--border, #e5e7eb)",
-                borderRadius: 20,
-                padding: 24,
-                display: "flex",
-                flexDirection: "column",
-                gap: 16,
-              }}
-            >
-              <div style={{ display: "flex", gap: 4 }}>
-                {Array.from({ length: review.rating }).map((_, i) => (
-                  <Star key={i} className="h-[18px] w-[18px] fill-[#F59E0B] text-[#F59E0B]" />
-                ))}
-                {Array.from({ length: 5 - review.rating }).map((_, i) => (
-                  <Star key={i} className="h-[18px] w-[18px] fill-[#D1D5DB] text-[#D1D5DB]" />
-                ))}
-              </div>
-              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, flex: 1, color: "var(--foreground, #111)" }}>
-                "{review.text}"
-              </p>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div style={{
-                  width: 40, height: 40, borderRadius: "50%",
-                  background: "#2D7A5F", color: "white",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  fontWeight: 700, fontSize: 14, flexShrink: 0,
-                }}>
-                  {review.name.split(" ").map((n) => n[0]).join("")}
-                </div>
-                <div>
-                  <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: "var(--foreground, #111)" }}>{review.name}</p>
-                  <p style={{ margin: 0, fontSize: 12, color: "#6B7280" }}>{review.role}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </motion.div>
-      </AnimatePresence>
-
-      <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 32 }}>
-        {Array.from({ length: totalPages }).map((_, i) => (
-          <motion.button
-            key={i}
-            onClick={() => goTo(i)}
-            animate={{
-              width: i === page ? 24 : 8,
-              backgroundColor: i === page ? "#2D7A5F" : "#D1D5DB",
-            }}
-            transition={{ duration: 0.3 }}
-            style={{ height: 8, borderRadius: 4, border: "none", cursor: "pointer", padding: 0 }}
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
 /* ── Section 12: Footer ───────────────────────────────────────────────────────── */
 function FooterSection({ isActive }: { isActive: boolean }) {
   const { t } = useI18n();
@@ -1763,7 +1638,7 @@ function FooterSection({ isActive }: { isActive: boolean }) {
           <motion.div className="sm:col-span-2 lg:col-span-2" initial={{ opacity: 0, y: 30 }} animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }} transition={{ duration: 0.4, delay: isActive ? 0.1 : 0 }}>
             <p className="font-display text-lg font-bold">SkillBuddy</p>
             <p className="mt-3 max-w-sm text-sm text-muted-foreground">{t("footer.tagline")}</p>
-            <form className="mt-5 flex max-w-sm gap-2">
+            <form className="mt-5 flex max-w-sm gap-2" onSubmit={(e) => e.preventDefault()}>
               <div className="relative flex-1">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input type="email" placeholder={t("footer.email")} className="pl-9 h-11" />
@@ -1771,10 +1646,12 @@ function FooterSection({ isActive }: { isActive: boolean }) {
               <Button type="submit" className="h-11 px-4 sm:px-5">{t("footer.subscribe")}</Button>
             </form>
             <div className="mt-5 flex gap-2">
+              {/* No official social profiles configured yet — decorative only,
+                  not dead `href="#"` links. */}
               {[Facebook, Instagram, Twitter, Youtube].map((Icon, i) => (
-                <a key={i} href="#" className="grid h-9 w-9 place-items-center rounded-full bg-muted text-muted-foreground transition hover:bg-primary hover:text-primary-foreground">
+                <span key={i} aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-full bg-muted text-muted-foreground">
                   <Icon className="h-4 w-4" />
-                </a>
+                </span>
               ))}
             </div>
           </motion.div>

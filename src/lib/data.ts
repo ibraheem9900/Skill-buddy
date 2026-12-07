@@ -52,18 +52,19 @@ export const CATEGORIES: Category[] = [
 
 const img = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=80`;
 
-const providers = [
-  { id: "p1", name: "Alex Morgan", avatar: "https://i.pravatar.cc/200?img=12", verified: true, location: "Brooklyn, NY", bio: "10+ years delivering 5-star service with care and precision." },
-  { id: "p2", name: "Priya Kapoor", avatar: "https://i.pravatar.cc/200?img=47", verified: true, location: "Austin, TX", bio: "Detail-obsessed pro trusted by hundreds of happy clients." },
-  { id: "p3", name: "Marcus Lee", avatar: "https://i.pravatar.cc/200?img=68", verified: true, location: "San Diego, CA", bio: "Certified specialist focused on quality, safety, and speed." },
-  { id: "p4", name: "Sofia Romero", avatar: "https://i.pravatar.cc/200?img=32", verified: true, location: "Miami, FL", bio: "Friendly, reliable, and always on time. Let's get it done." },
-  { id: "p5", name: "Daniel Park", avatar: "https://i.pravatar.cc/200?img=15", verified: false, location: "Seattle, WA", bio: "Bringing craftsmanship and care to every project I take on." },
-  { id: "p6", name: "Emma Wilson", avatar: "https://i.pravatar.cc/200?img=49", verified: true, location: "Chicago, IL", bio: "Background-checked pro with hundreds of completed jobs." },
-  { id: "p7", name: "Hiro Tanaka", avatar: "https://i.pravatar.cc/200?img=33", verified: true, location: "Portland, OR", bio: "Calm, methodical, and committed to leaving things better than I found them." },
-  { id: "p8", name: "Aisha Khan", avatar: "https://i.pravatar.cc/200?img=45", verified: true, location: "Boston, MA", bio: "Premium-quality work with transparent pricing — no surprises." },
-  { id: "p9", name: "Lucas Brown", avatar: "https://i.pravatar.cc/200?img=11", verified: false, location: "Denver, CO", bio: "I love what I do and it shows in every booking." },
-  { id: "p10", name: "Nina Patel", avatar: "https://i.pravatar.cc/200?img=44", verified: true, location: "Atlanta, GA", bio: "Friendly, fast, and fully insured. Book with confidence." },
-];
+/*
+ * No real provider identities exist yet. The seed used to carry invented
+ * names, avatars and US locations; provider-owned UI is hidden while this is
+ * empty, so nothing fabricated reaches the page.
+ */
+const NO_PROVIDER = {
+  id: "",
+  name: "",
+  avatar: "",
+  verified: false,
+  location: "",
+  bio: "",
+};
 
 const raw: Array<Omit<Service, "id" | "slug" | "provider" | "gallery" | "image"> & { providerIdx: number; imageId: string; galleryIds: string[] }> = [
   // Creative & Design
@@ -153,7 +154,7 @@ export const SERVICES: Service[] = raw.map((s, i) => ({
   slug: slugify(s.title),
   image: img(s.imageId),
   gallery: [img(s.imageId), ...s.galleryIds.map(img)],
-  provider: providers[s.providerIdx],
+  provider: NO_PROVIDER,
 }));
 
 export function getService(idOrSlug: string) {
@@ -163,13 +164,6 @@ export function getService(idOrSlug: string) {
 export function getServicesByCategory(slug: string) {
   return SERVICES.filter((s) => s.categorySlug === slug);
 }
-
-export const TESTIMONIALS = [
-  { id: 1, name: "Jessica Hart", role: "Booked Deep Cleaning", avatar: "https://i.pravatar.cc/150?img=23", rating: 5, text: "Absolutely floored by how easy and professional this was. My place has never looked better." },
-  { id: 2, name: "Andre Coleman", role: "Booked Electrician", avatar: "https://i.pravatar.cc/150?img=13", rating: 5, text: "Showed up on time, fixed a wiring issue three other pros couldn't. I'm a customer for life." },
-  { id: 3, name: "Maya Rodriguez", role: "Booked Personal Trainer", avatar: "https://i.pravatar.cc/150?img=20", rating: 5, text: "My coach pushed me in the best way. Down 12 lbs and feeling stronger than ever." },
-  { id: 4, name: "Tom Beckett", role: "Booked Photographer", avatar: "https://i.pravatar.cc/150?img=8", rating: 5, text: "The photos from my engagement shoot are stunning. Worth every penny." },
-];
 
 export const OFFERS = [
   { id: 1, titleKey: "offer.1.title", subKey: "offer.1.sub", ctaKey: "offer.1.cta", accent: "from-primary to-primary-glow" },

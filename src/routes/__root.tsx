@@ -105,11 +105,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    /* ThemeProvider writes the theme class/style onto <html>/<body> before
+       hydration, so suppress the attribute diff instead of logging a
+       hydration error on every page load. */
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <HeadContent />
+        {/* Safety net: framer-motion sets opacity:0/translate inline before hydration.
+            If JS never runs, show the content instead of leaving it invisible. */}
+        <noscript>
+          <style>{`[style*="opacity:0"]{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
       </head>
-      <body>
+      <body suppressHydrationWarning>
         {children}
         <Scripts />
       </body>

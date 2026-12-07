@@ -12,6 +12,8 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { extractFieldErrors, extractErrorMessage } from "@/lib/api-client";
+import { PasswordRuleList } from "@/components/password-rule-list";
+import { MIN_PASSWORD_LENGTH, isPasswordValid } from "@/lib/password-rules";
 
 function GoogleIcon() {
   return (
@@ -76,13 +78,15 @@ function ProviderRegisterPage() {
 
   const validate = (): boolean => {
     const errs: FormErrors = {};
-    if (!form.first_name.trim()) errs.first_name = "First name is required.";
-    if (!form.last_name.trim()) errs.last_name = "Last name is required.";
+    if (!form.first_name.trim()) errs.first_name = t("auth.validation.firstNameRequired");
+    if (!form.last_name.trim()) errs.last_name = t("auth.validation.lastNameRequired");
     if (!form.email.trim()) errs.email = t("auth.validation.emailRequired");
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) errs.email = t("auth.validation.emailInvalid");
-    if (!form.personal_code.trim()) errs.personal_code = "Personal ID code is required.";
+    if (!form.personal_code.trim()) errs.personal_code = t("auth.validation.personalCodeRequired");
     if (!form.password) errs.password = t("auth.validation.passwordRequired");
-    else if (form.password.length < 8) errs.password = t("auth.validation.passwordMinLength");
+    else if (form.password.length < MIN_PASSWORD_LENGTH) errs.password = t("auth.validation.passwordMinLength");
+    // Complexity is validated on submit too, so pasted passwords are covered.
+    else if (!isPasswordValid(form.password)) errs.password = t("auth.validation.passwordComplexity");
     if (form.password !== form.confirmPassword)
       errs.confirmPassword = t("auth.validation.passwordMismatch");
     setErrors(errs);
@@ -225,14 +229,14 @@ function ProviderRegisterPage() {
               </div>
 
               <div>
-                <Label htmlFor="personal_code">Personal ID Code</Label>
+                <Label htmlFor="personal_code">{t("auth.signup.personalCodeLabel")}</Label>
                 <div className="relative mt-1.5">
                   <CreditCard className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="personal_code"
                     value={form.personal_code}
                     onChange={(e) => { update("personal_code", e.target.value); setErrors((err) => ({ ...err, personal_code: undefined })); }}
-                    placeholder="e.g. 39001011234"
+                    placeholder={t("auth.signup.personalCodePlaceholder")}
                     className={`h-11 pl-10 ${errors.personal_code ? "border-red-500" : ""}`}
                   />
                 </div>
@@ -248,7 +252,7 @@ function ProviderRegisterPage() {
                     type={showPassword ? "text" : "password"}
                     value={form.password}
                     onChange={(e) => { update("password", e.target.value); setErrors((err) => ({ ...err, password: undefined })); }}
-                    placeholder="Min. 8 characters"
+                    placeholder={t("auth.signup.passwordPlaceholder")}
                     className={`h-11 pl-10 pr-10 ${errors.password ? "border-red-500" : ""}`}
                   />
                   <button type="button" onClick={() => setShowPassword(!showPassword)}
@@ -257,6 +261,7 @@ function ProviderRegisterPage() {
                   </button>
                 </div>
                 {errors.password && <p className="mt-1 text-xs text-red-500">{errors.password}</p>}
+                <PasswordRuleList password={form.password} />
               </div>
 
               <div>
@@ -268,7 +273,7 @@ function ProviderRegisterPage() {
                     type={showConfirmPassword ? "text" : "password"}
                     value={form.confirmPassword}
                     onChange={(e) => { update("confirmPassword", e.target.value); setErrors((err) => ({ ...err, confirmPassword: undefined })); }}
-                    placeholder="Confirm your password"
+                    placeholder={t("auth.signup.confirmPasswordPlaceholder")}
                     className={`h-11 pl-10 pr-10 ${errors.confirmPassword ? "border-red-500" : ""}`}
                   />
                   <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)}

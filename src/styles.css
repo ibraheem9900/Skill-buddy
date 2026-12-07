@@ -315,8 +315,11 @@
   position: relative;
   z-index: 10;
   scrollbar-width: none;
-  /* Desktop: fixed-height viewport, proximity snap (allows scrolling to footer) */
+  /* Desktop: fixed-height viewport, proximity snap (allows scrolling to footer).
+     svh keeps the box stable while the mobile browser bar shows/hides; vh is
+     the fallback for browsers without svh. */
   height: calc(100vh - 72px);
+  height: calc(100svh - 72px);
   overflow-y: scroll;
   scroll-snap-type: y mandatory;
   width: 100%;
@@ -327,7 +330,9 @@
 .snap-section {
   scroll-snap-align: start;
   height: calc(100vh - 72px);
+  height: calc(100svh - 72px);
   min-height: calc(100vh - 72px);
+  min-height: calc(100svh - 72px);
   overflow: clip;
   position: relative;
   flex-shrink: 0;
@@ -368,13 +373,13 @@
      leftover space inside this box is never left uncolored/white. */
   .snap-section {
     height: auto !important;
-    min-height: calc(100svh - var(--navbar-height)) !important;
+    /* Content-driven height. Forcing one full viewport per section left large
+       empty bands under short sections (and clipped tall ones) on phones. */
+    min-height: 0 !important;
     overflow: visible !important;
-    scroll-snap-align: start !important;
+    scroll-snap-align: none !important;
     scroll-snap-stop: normal !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: center !important;
+    display: block !important;
     padding-top: 0 !important;
     padding-bottom: 0 !important;
     width: 100% !important;
@@ -382,8 +387,10 @@
     will-change: auto !important;
   }
 
-  /* Hero outer: no extra padding — inner section owns the spacing */
-  .snap-section:first-child {
+  /* Hero outer: no extra padding — inner section owns the spacing. Every
+     section (hero included) is content-driven on mobile so no empty bands are
+     left under short sections. */
+  .snap-section:first-of-type {
     padding-top: 0 !important;
   }
 
@@ -424,7 +431,8 @@
   .snap-section,
   .snap-section > *,
   .snap-section section {
-    max-width: 100vw;
+    /* 100% (not 100vw) — 100vw includes the scrollbar and caused sideways scroll. */
+    max-width: 100%;
     box-sizing: border-box;
   }
 }
@@ -857,6 +865,19 @@ section.careers-hero *,
     display: block !important;
     height: auto !important;
     overflow: visible !important;
+  }
+}
+
+/* ── Reduced motion: honour the OS preference everywhere ──────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html, body {
+    scroll-behavior: auto !important;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

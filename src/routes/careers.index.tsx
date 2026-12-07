@@ -3,7 +3,7 @@ import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Search, X, SlidersHorizontal, MapPin, Briefcase, Clock,
-  ChevronLeft, ChevronRight, ArrowRight, Globe, Users, Star, DollarSign,
+  ChevronLeft, ChevronRight, ArrowRight, DollarSign,
 } from "lucide-react";
 import { SiteShell } from "@/components/site-shell";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,6 @@ import {
   type Department, type OfficeLocation, type JobType, type ExperienceLevel,
 } from "@/lib/careers-data";
 import { useI18n } from "@/lib/i18n";
-import { JOB_TRANSLATIONS } from "@/lib/careers-i18n";
 
 const DEPT_KEY: Record<string, string> = {
   "Technology": "careers.dept.technology", "Design": "careers.dept.design",
@@ -48,22 +47,6 @@ export const Route = createFileRoute("/careers/")({
 
 const PER_PAGE = 12;
 
-function useAnimatedCounter(target: number, duration = 1800, start = false) {
-  const [value, setValue] = useState(0);
-  useEffect(() => {
-    if (!start) return;
-    let startTime: number | null = null;
-    const step = (timestamp: number) => {
-      if (!startTime) startTime = timestamp;
-      const progress = Math.min((timestamp - startTime) / duration, 1);
-      setValue(Math.round(progress * target));
-      if (progress < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }, [target, duration, start]);
-  return value;
-}
-
 function CareersPage() {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
@@ -73,19 +56,6 @@ function CareersPage() {
   const [levelFilter, setLevelFilter] = useState<ExperienceLevel[]>([]);
   const [sort, setSort] = useState<"newest" | "oldest" | "salary-high" | "salary-low">("newest");
   const [page, setPage] = useState(1);
-  const [statsVisible, setStatsVisible] = useState(false);
-  const statsRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) setStatsVisible(true); }, { threshold: 0.3 });
-    if (statsRef.current) obs.observe(statsRef.current);
-    return () => obs.disconnect();
-  }, []);
-
-  const c5 = useAnimatedCounter(5, 1400, statsVisible);
-  const c50 = useAnimatedCounter(50, 1600, statsVisible);
-  const c24 = useAnimatedCounter(24, 1200, statsVisible);
-  const c48 = useAnimatedCounter(48, 1800, statsVisible);
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -135,13 +105,6 @@ function CareersPage() {
     return counts;
   }, []);
 
-  const stats = useMemo(() => [
-    { icon: Globe, value: c5, label: t("careers.stats.countries"), suffix: "" },
-    { icon: Users, value: c50, label: t("careers.stats.teamMembers"), suffix: "+" },
-    { icon: Briefcase, value: c24, label: t("careers.stats.openPositions"), suffix: "" },
-    { icon: Star, value: `4.${c48 % 10}`, label: t("careers.stats.glassdoor"), suffix: "" },
-  ], [c5, c50, c24, c48, t]);
-
   return (
     <SiteShell>
       {/* HERO */}
@@ -169,25 +132,6 @@ function CareersPage() {
               {t("careers.subtitle")}
             </p>
           </motion.div>
-
-          {/* Stats */}
-          <div ref={statsRef} className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-4">
-            {stats.map((s, i) => (
-              <motion.div
-                key={s.label}
-                initial={{ opacity: 0, y: 20 }}
-                animate={statsVisible ? { opacity: 1, y: 0 } : {}}
-                transition={{ delay: i * 0.1, duration: 0.5 }}
-                className="rounded-2xl border border-border bg-card p-5 shadow-card"
-              >
-                <s.icon className="mx-auto mb-2 h-5 w-5 text-primary" />
-                <div className="font-mono text-3xl font-extrabold text-foreground">
-                  {s.value}{s.suffix}
-                </div>
-                <div className="mt-1 text-xs text-muted-foreground">{s.label}</div>
-              </motion.div>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -315,9 +259,15 @@ function CareersPage() {
                 className="rounded-2xl border border-border bg-card p-16 text-center"
               >
                 <Search className="mx-auto mb-4 h-12 w-12 text-muted-foreground/40" />
-                <h3 className="font-display text-xl font-bold">{t("careers.empty.title")}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{t("careers.empty.desc")}</p>
-                <Button onClick={resetFilters} variant="outline" className="mt-5">{t("careers.empty.reset")}</Button>
+                <h3 className="font-display text-xl font-bold">
+                  {JOBS.length === 0 ? t("careers.noOpenings.title") : t("careers.empty.title")}
+                </h3>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {JOBS.length === 0 ? t("careers.noOpenings.desc") : t("careers.empty.desc")}
+                </p>
+                {JOBS.length > 0 && (
+                  <Button onClick={resetFilters} variant="outline" className="mt-5">{t("careers.empty.reset")}</Button>
+                )}
               </motion.div>
             ) : (
               <motion.div key="list" className="space-y-4">
