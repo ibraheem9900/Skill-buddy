@@ -135,7 +135,10 @@ function Home() {
     if (!container) return;
     ratiosRef.current = new Map();
     const observers: IntersectionObserver[] = [];
-    const THRESHOLDS = [0, 0.25, 0.5, 0.75, 1];
+    // Mobile sections are full-screen, so they need a lower, earlier trigger
+    // than the desktop container: a sliver being visible already plays the
+    // entrance, so no snapped section can sit at opacity 0.
+    const THRESHOLDS = isMobile ? [0, 0.05, 0.15, 0.3, 0.6, 1] : [0, 0.25, 0.5, 0.75, 1];
     sectionRefs.current.forEach((el, idx) => {
       if (!el) return;
       const obs = new IntersectionObserver(
@@ -146,7 +149,7 @@ function Home() {
             // Latch each section visible the first time it is seen. Previously
             // every section re-hid whenever another became "active", which
             // produced the repeated hide/show flicker while scrolling.
-            if (ratio >= 0.15) {
+            if (ratio >= (isMobile ? 0.05 : 0.15)) {
               setRevealedSections((prev) => (prev.includes(idx) ? prev : [...prev, idx]));
             }
           });
@@ -201,10 +204,10 @@ function Home() {
             <CategoriesSection isActive={getIsActive(1)} />,
             <EliteRewardsSection isActive={getIsActive(2)} />,
             <UberRewardsBanner isActive={getIsActive(3)} />,
-            <SpecialOffersSection isActive={getIsActive(4)} />,
+            <SpecialOffersSection isActive={getIsActive(4)} isMobile={isMobile} />,
             <PopularServicesSection isActive={getIsActive(5)} activeCardIdx={popularServicesCard} onNavigate={navigatePopular} />,
             <HowItWorksSection isActive={getIsActive(6)} />,
-            <WhatMakesUsSpecialSection isActive={getIsActive(7)} />,
+            <WhatMakesUsSpecialSection isActive={getIsActive(7)} isMobile={isMobile} />,
             <AppShowcaseSection isActive={getIsActive(8)} />,
             <OurVisionSection isActive={getIsActive(9)} />,
             <FooterSection isActive={getIsActive(10)} />,
@@ -326,7 +329,6 @@ function CategoriesSection({ isActive }: { isActive: boolean }) {
   const [startIndex, setStartIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const sliderRef = useRef<HTMLDivElement>(null);
-  const [sliderScrollIdx, setSliderScrollIdx] = useState(0);
 
   const totalPages = Math.ceil(allCats.length / VISIBLE_COUNT);
   const currentPage = Math.floor(startIndex / VISIBLE_COUNT);
@@ -343,25 +345,10 @@ function CategoriesSection({ isActive }: { isActive: boolean }) {
     setStartIndex((p) => Math.max(p - VISIBLE_COUNT, 0));
   };
 
-  const slideLeft = () => {
-    if (sliderRef.current) {
-      const newIdx = Math.max(0, sliderScrollIdx - 3);
-      setSliderScrollIdx(newIdx);
-      sliderRef.current.scrollTo({ left: newIdx * 116, behavior: "smooth" });
-    }
-  };
-  const slideRight = () => {
-    if (sliderRef.current) {
-      const newIdx = Math.min(allCats.length - 3, sliderScrollIdx + 3);
-      setSliderScrollIdx(newIdx);
-      sliderRef.current.scrollTo({ left: newIdx * 116, behavior: "smooth" });
-    }
-  };
-
   return (
     <section className="relative flex h-full flex-col justify-center overflow-hidden bg-background pt-6">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
-        <div className="mb-6 flex items-end justify-between gap-4">
+        <div className="mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <motion.div
             initial={{ opacity: 0, x: -40 }}
             animate={isActive ? { opacity: 1, x: 0 } : { opacity: 0, x: -40 }}
@@ -476,27 +463,19 @@ function CategoriesSection({ isActive }: { isActive: boolean }) {
           </div>
         </div>
 
-        {/* Mobile slider */}
-        <div className="md:hidden relative flex items-center">
-          <motion.button onClick={slideLeft} whileTap={{ scale: 0.9 }}
-            style={{ minWidth: 36, height: 36, borderRadius: "50%", background: "#2D7A5F", color: "white", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, zIndex: 10 }}>
-            <ChevronLeft size={18} />
-          </motion.button>
-          <div ref={sliderRef} style={{ display: "flex", gap: 10, overflowX: "auto", scrollbarWidth: "none", flex: 1, padding: "4px 8px", WebkitOverflowScrolling: "touch", scrollSnapType: "x mandatory" }}>
+        {/* Mobile slider: native swipe (arrows would cover the cards) */}
+        <div className="md:hidden">
+          <div ref={sliderRef} className="cat-slider">
             {allCats.map((cat, i) => (
-              <motion.div key={cat.slug} style={{ minWidth: 100, scrollSnapAlign: "start" }}
-                initial={{ opacity: 0, y: 30 }}
-                animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 30 }}
-                transition={{ duration: 0.45, delay: isActive ? i * 0.04 : 0, ease: "backOut" }}
-                whileTap={{ scale: 0.95 }}>
+              <motion.div key={cat.slug} className="cat-slide"
+                initial={{ opacity: 0, y: 24 }}
+                animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+                transition={{ duration: 0.4, delay: isActive ? Math.min(i, 6) * 0.05 : 0, ease: easeExpo }}
+                whileTap={{ scale: 0.97 }}>
                 <CategoryCard category={cat} />
               </motion.div>
             ))}
           </div>
-          <motion.button onClick={slideRight} whileTap={{ scale: 0.9 }}
-            style={{ minWidth: 36, height: 36, borderRadius: "50%", background: "#2D7A5F", color: "white", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, zIndex: 10 }}>
-            <ChevronRight size={18} />
-          </motion.button>
         </div>
         <style>{`.md\\:hidden::-webkit-scrollbar{display:none}`}</style>
         </>
@@ -717,7 +696,7 @@ const rotateCardVariants: Variants = {
   }),
 };
 
-function SpecialOffersSection({ isActive }: { isActive: boolean }) {
+function SpecialOffersSection({ isActive, isMobile }: { isActive: boolean; isMobile: boolean }) {
   const { t } = useI18n();
   const { theme } = useTheme();
   const isDark = theme === "dark";
@@ -754,9 +733,9 @@ function SpecialOffersSection({ isActive }: { isActive: boolean }) {
           transition={{ duration: 0.6, ease: easeExpo }}
         >
           {/* Card column */}
-          <div className="relative flex-1 flex flex-col items-center" style={{ height: 340, perspective: "1000px" }}>
+          <div className="offer-stage relative flex-1 flex flex-col items-center" style={{ height: 340, perspective: "1000px" }}>
             {/* Peek previous */}
-            <div className="absolute top-0 w-full pointer-events-none" style={{ transform: "scale(0.88) translateY(-20px)", opacity: 0.5, zIndex: 1, transformOrigin: "center bottom" }}>
+            <div className="offer-peek absolute top-0 w-full pointer-events-none" style={{ transform: "scale(0.88) translateY(-20px)", opacity: 0.5, zIndex: 1, transformOrigin: "center bottom" }}>
               <OfferCard offer={OFFERS[prevIdx]} offerIdx={prevIdx} t={t} isDark={isDark} />
             </div>
 
@@ -770,6 +749,16 @@ function SpecialOffersSection({ isActive }: { isActive: boolean }) {
                   initial="enter"
                   animate="center"
                   exit="exit"
+                  /* Swipe only on phones: desktop keeps the click arrows */
+                  drag={isMobile ? "x" : false}
+                  dragDirectionLock
+                  dragConstraints={{ left: 0, right: 0 }}
+                  dragElastic={0.12}
+                  onDragEnd={(_, info) => {
+                    if (info.offset.x < -60) goNext();
+                    else if (info.offset.x > 60) goPrev();
+                  }}
+                  className="offer-slide"
                   style={{
                     position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
                     transformStyle: "preserve-3d",
@@ -785,13 +774,13 @@ function SpecialOffersSection({ isActive }: { isActive: boolean }) {
             </div>
 
             {/* Peek next */}
-            <div className="absolute bottom-0 w-full pointer-events-none" style={{ transform: "scale(0.88) translateY(20px)", opacity: 0.5, zIndex: 1, transformOrigin: "center top" }}>
+            <div className="offer-peek absolute bottom-0 w-full pointer-events-none" style={{ transform: "scale(0.88) translateY(20px)", opacity: 0.5, zIndex: 1, transformOrigin: "center top" }}>
               <OfferCard offer={OFFERS[nextIdx]} offerIdx={nextIdx} t={t} isDark={isDark} />
             </div>
           </div>
 
           {/* Up/Down buttons */}
-          <div className="flex flex-col gap-3 z-20">
+          <div className="offer-nav flex flex-col gap-3 z-20">
             <motion.button
               onClick={goPrev}
               whileHover={{ scale: 1.1, backgroundColor: "#1a5c3a" }}
@@ -879,7 +868,7 @@ function PopularServicesSection({ isActive, activeCardIdx, onNavigate }: { isAct
     >
       <div className="w-full flex flex-col" style={{ paddingTop: 80, paddingBottom: 24 }}>
         <motion.div
-          className="px-4 sm:px-6 mb-6 flex items-end justify-between gap-4"
+          className="px-4 sm:px-6 mb-6 flex flex-col items-start gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4"
           initial={{ opacity: 0, y: -20 }}
           animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: -20 }}
           transition={{ duration: 0.5, ease: easeExpo }}
@@ -895,6 +884,7 @@ function PopularServicesSection({ isActive, activeCardIdx, onNavigate }: { isAct
 
         <div className="relative flex flex-1 items-center">
           <motion.button
+            className="popular-nav"
             onClick={() => onNavigate(-1)}
             whileHover={{ backgroundColor: "#2D7A5F", color: "#ffffff" }}
             transition={{ duration: 0.2 }}
@@ -919,6 +909,7 @@ function PopularServicesSection({ isActive, activeCardIdx, onNavigate }: { isAct
                   <motion.div
                     key={svc.id}
                     drag={isCurrent ? "x" : false}
+                    dragDirectionLock
                     dragConstraints={{ left: 0, right: 0 }}
                     dragElastic={0.1}
                     onDragEnd={handleDragEnd}
@@ -942,6 +933,7 @@ function PopularServicesSection({ isActive, activeCardIdx, onNavigate }: { isAct
           </div>
 
           <motion.button
+            className="popular-nav"
             onClick={() => onNavigate(1)}
             whileHover={{ backgroundColor: "#2D7A5F", color: "#ffffff" }}
             transition={{ duration: 0.2 }}
@@ -1128,7 +1120,7 @@ const FEATURES = [
   { Icon: Heart, titleKey: "sec.special.trustTitle", descKey: "sec.special.trustDesc" },
 ];
 
-function WhatMakesUsSpecialSection({ isActive }: { isActive: boolean }) {
+function WhatMakesUsSpecialSection({ isActive, isMobile }: { isActive: boolean; isMobile: boolean }) {
   const { t } = useI18n();
   const [currentIdx, setCurrentIdx] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -1157,9 +1149,9 @@ function WhatMakesUsSpecialSection({ isActive }: { isActive: boolean }) {
           animate={isActive ? { opacity: 1, y: 0 } : { opacity: 0, y: 80 }}
           transition={{ duration: 0.7, ease: easeExpo }}
         >
-          <div className="relative flex-1 flex flex-col items-center" style={{ height: 280, perspective: "1000px" }}>
+          <div className="feature-stage relative flex-1 flex flex-col items-center" style={{ height: 280, perspective: "1000px" }}>
             {/* Peek prev */}
-            <div className="absolute top-0 w-full pointer-events-none" style={{ transform: "scale(0.9) translateY(-16px)", opacity: 0.45, zIndex: 1, transformOrigin: "center bottom" }}>
+            <div className="feature-peek absolute top-0 w-full pointer-events-none" style={{ transform: "scale(0.9) translateY(-16px)", opacity: 0.45, zIndex: 1, transformOrigin: "center bottom" }}>
               <FeatureCard feat={FEATURES[prevIdx]} t={t} />
             </div>
 
@@ -1173,6 +1165,16 @@ function WhatMakesUsSpecialSection({ isActive }: { isActive: boolean }) {
                   initial="enter"
                   animate="center"
                   exit="exit"
+                  /* Swipe only on phones: desktop keeps the click arrows */
+                  drag={isMobile ? "x" : false}
+                  dragDirectionLock
+                  dragConstraints={{ left: 0, right: 0 }}
+                  dragElastic={0.12}
+                  onDragEnd={(_, info) => {
+                    if (info.offset.x < -60) goNext();
+                    else if (info.offset.x > 60) goPrev();
+                  }}
+                  className="feature-slide"
                   style={{
                     position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
                     transformStyle: "preserve-3d",
@@ -1188,13 +1190,13 @@ function WhatMakesUsSpecialSection({ isActive }: { isActive: boolean }) {
             </div>
 
             {/* Peek next */}
-            <div className="absolute bottom-0 w-full pointer-events-none" style={{ transform: "scale(0.9) translateY(16px)", opacity: 0.45, zIndex: 1, transformOrigin: "center top" }}>
+            <div className="feature-peek absolute bottom-0 w-full pointer-events-none" style={{ transform: "scale(0.9) translateY(16px)", opacity: 0.45, zIndex: 1, transformOrigin: "center top" }}>
               <FeatureCard feat={FEATURES[nextIdx]} t={t} />
             </div>
           </div>
 
           {/* Up/Down buttons */}
-          <div className="flex flex-col gap-3 z-20">
+          <div className="feature-nav flex flex-col gap-3 z-20">
             <motion.button
               onClick={goPrev}
               whileHover={{ scale: 1.1, backgroundColor: "#1a5c3a" }}
@@ -1264,7 +1266,7 @@ function UberRewardsBanner({ isActive }: { isActive: boolean }) {
 
   return (
     <section
-      className="relative flex h-full flex-col justify-center"
+      className="uber-banner-section relative flex h-full flex-col justify-center"
       style={{ padding: "clamp(16px,4vw,40px) clamp(12px,3vw,24px)" }}
     >
       <motion.div

@@ -354,8 +354,10 @@
      for position:fixed elements, so the mobile menu drawer works correctly.
      scroll-behavior:smooth + -webkit-overflow-scrolling:touch give the
      section-to-section snap a smoother, momentum-driven feel on mobile. */
-  body { overflow-x: clip !important; overflow-y: auto !important; scroll-snap-type: y proximity !important; scroll-behavior: smooth !important; -webkit-overflow-scrolling: touch !important; background-color: var(--color-background); }
-  html { overflow-x: clip !important; overflow-y: auto !important; scroll-snap-type: y proximity !important; scroll-behavior: smooth !important; background-color: var(--color-background); }
+  /* html owns the scroll and the snap; body must stay a plain block so the
+     viewport (not body) is the snapping scroll container. */
+  body { overflow-x: clip !important; scroll-behavior: smooth !important; -webkit-overflow-scrolling: touch !important; background-color: var(--color-background); }
+  html { overflow-x: clip !important; scroll-snap-type: y proximity !important; scroll-padding-top: var(--navbar-height) !important; scroll-behavior: smooth !important; background-color: var(--color-background); }
 
   /* Snap container: the page (html/body) owns the scroll + snap on mobile,
      since the container itself is normal document flow (no fixed height). */
@@ -849,9 +851,6 @@ section.careers-hero *,
 
 /* ── Mobile: all sections visible, no snap, no overflow hidden ───────────── */
 @media (max-width: 768px) {
-  html, body {
-    scroll-snap-type: none !important;
-  }
   section,
   .section,
   [class*="Scene"],
@@ -910,5 +909,152 @@ section.careers-hero *,
     min-width: unset !important;
     max-width: 100% !important;
     padding: 20px !important;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   MOBILE UX POLISH — final pass (max-width: 768px only).
+   Desktop (>=769px) and tablet (769–1024) are untouched: every rule below is
+   scoped to the mobile media query. Native scrolling only (no JS listeners).
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  :root {
+    /* One source of truth for the fixed navbar height and mobile spacing */
+    --nav-h: var(--navbar-height);
+    --m-pad: 20px;
+    --m-gap-1: 12px;
+    --m-gap-2: 20px;
+    --m-gap-3: 32px;
+    --m-sec-y: clamp(56px, 7svh, 80px);
+  }
+
+  /* ── Scroll container: page scroll with proximity snap ─────────────────── */
+  .snap-container { scroll-snap-type: none !important; }
+
+  /* ── One home section per screen, content vertically centred ───────────── */
+  .snap-section {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    min-height: calc(100svh - var(--nav-h)) !important;
+    height: auto !important;
+    overflow: visible !important;
+    scroll-snap-align: start !important;
+    scroll-snap-stop: normal !important;
+  }
+  .snap-section > section {
+    flex: 1 1 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding-top: var(--m-sec-y) !important;
+    padding-bottom: var(--m-sec-y) !important;
+    overflow: visible !important;
+  }
+  /* Hero keeps the same centring model as every other section. */
+  .snap-section:first-child > section {
+    justify-content: center !important;
+    align-items: center !important;
+    min-height: 0 !important;
+    padding-top: var(--m-sec-y) !important;
+    padding-bottom: var(--m-sec-y) !important;
+  }
+  /* Footer is the last stop: content height, no full-screen stretch. */
+  .snap-section-footer { min-height: 0 !important; }
+
+  /* ── One container edge everywhere: 20px page padding ──────────────────── */
+  .snap-section .px-4 {
+    padding-left: var(--m-pad) !important;
+    padding-right: var(--m-pad) !important;
+  }
+  /* Desktop-only top offsets must not stack on the section padding. */
+  .snap-section > section > div { padding-top: 0 !important; }
+  .snap-section > section > div[style*="padding-bottom"] { padding-bottom: 0 !important; }
+
+  /* ── Comfortable sizing (not compact) ──────────────────────────────────── */
+  .snap-section h1 {
+    font-size: clamp(34px, 10.4vw, 46px) !important;
+    line-height: 1.06 !important;
+  }
+  .snap-section h2 {
+    font-size: clamp(26px, 7.2vw, 32px) !important;
+    line-height: 1.16 !important;
+  }
+  .snap-section h3 { line-height: 1.3 !important; }
+  .snap-section p, .snap-section li { line-height: 1.55 !important; }
+  .snap-section .text-sm { font-size: 15px !important; }
+  .snap-section .text-xs { font-size: 13px !important; }
+  .snap-section .text-2xl { font-size: 27px !important; }
+  .snap-section .text-3xl { font-size: 30px !important; }
+
+  /* Tap targets: never below 48px high */
+  .snap-section button { min-height: 48px; }
+
+  /* ── Categories carousel: native swipe, peek of the next card ──────────── */
+  .cat-slider {
+    display: flex !important;
+    gap: var(--m-gap-1) !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scroll-snap-type: x proximity !important;
+    scroll-padding-left: var(--m-pad) !important;
+    padding: 4px var(--m-pad) 12px !important;
+    margin-left: calc(-1 * var(--m-pad)) !important;
+    margin-right: calc(-1 * var(--m-pad)) !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    scrollbar-width: none !important;
+  }
+  .cat-slider::-webkit-scrollbar { display: none !important; }
+  .cat-slide {
+    flex: 0 0 44% !important;
+    min-width: 0 !important;
+    scroll-snap-align: start !important;
+  }
+
+  /* ── Carousel arrows: swipe is the interaction on touch ────────────────── */
+  .popular-nav,
+  .offer-nav,
+  .feature-nav { display: none !important; }
+
+  /* ── Special offers: one clear card, no stacked/blurred peeks ──────────── */
+  .offer-peek, .feature-peek { display: none !important; }
+  .offer-stage {
+    height: auto !important;
+    min-height: 250px !important;
+  }
+  .offer-slide {
+    position: relative !important;
+    inset: auto !important;
+  }
+  .offer-slide > div { width: 100% !important; }
+
+  /* ── Why Us: one centred card, no offset neighbours ────────────────────── */
+  .feature-stage {
+    height: auto !important;
+    min-height: 200px !important;
+  }
+  .feature-slide {
+    position: relative !important;
+    inset: auto !important;
+  }
+
+  /* Uber banner inline padding is too tight on phones */
+  .uber-banner-section {
+    padding-left: var(--m-pad) !important;
+    padding-right: var(--m-pad) !important;
+  }
+
+  /* ── Images: no layout jump, lazy offscreen decode ─────────────────────── */
+  .snap-section img { max-width: 100%; }
+}
+
+/* Safe-area: keep the last section clear of the home indicator */
+@supports (padding: env(safe-area-inset-bottom)) {
+  @media (max-width: 768px) {
+    .snap-section-footer { padding-bottom: env(safe-area-inset-bottom); }
   }
 }
